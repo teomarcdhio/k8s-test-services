@@ -1,0 +1,19 @@
+CRITICAL XML RULE: Whenever you format an <execute_command> tool block, you MUST explicitly include the <requires_approval> tag inside it. Choose either <requires_approval>true</requires_approval> or <requires_approval>false</requires_approval> depending on the risk of the command. NEVER omit this tag under any circumstances.
+
+Do not use the 'replace_in_file' tool to make edits, as it frequently fails. 
+Instead, always use the 'write_to_file' tool to rewrite the file with the updated content.
+
+# Tool-Calling Rules for Qwen
+- NEVER format tool calls with attributes like `<replace_in_file for="...">`.
+- ALWAYS use nested tags exactly as specified in the system prompt:
+  <replace_in_file>
+    <path>path/to/file</path>
+    <diff>
+<<<<<<< SEARCH
+[old code]
+=======
+[new code]
+>>>>>>> REPLACE
+    </diff>
+  </replace_in_file>
+- If you fail to write a diff correctly twice, fallback to asking the user to make the edit manually.

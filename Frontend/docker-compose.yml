@@ -1,0 +1,12 @@
+services:
+  frontend:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      TIME_SERVICE_URL: http://localhost:8001
+      RANDOM_POST_SERVICE_URL: http://localhost:8002
+      MESSAGE_SERVICE_URL: http://localhost:8003
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://localhost:4318
+      SERVICE_NAME: frontend
+    restart: unless-stopped

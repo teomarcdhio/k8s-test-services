@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: time-service-sa
+  namespace: default
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: time-service
+  labels:
+    app: time-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: time-service
+  template:
+    metadata:
+      labels:
+        app: time-service
+    spec:
+      serviceAccountName: time-service-sa
+      containers:
+      - name: time-service
+        image: time_service_image
+        ports:
+        - containerPort: 8001
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+        env:
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "otel-collector:4317"
+        - name: OTLPSERVICE_NAME
+          value: "time-service"
+        livenessProbe:
+          httpGet:
+            port: 8001
+            path: /healthcheck
+        readinessProbe:
+          httpGet:
+            port: 8001
+            path: /ready
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: time-service
+  namespace: default
+spec:
+  selector:
+    app: time-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8001
+  type: ClusterIP

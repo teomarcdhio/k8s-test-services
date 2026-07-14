@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+EGG-INFO/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+.mypy_cache/
+
+# Docker/Daemon
+.docker/*
+!docker-compose.override.yml
+!.env  # Optional: allow env files if needed for dev only
+
+# uv.lock is already versioned, but consider this comment lock file (use it cautiously)
+uv.lock
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Kubernetes specific temp files
+k8s-manifests-*/
+
+### React Frontend ###
+node_modules/
+.vite/
+dist/
+# Built bundle (unless in Docker)
+.htmlbuild/

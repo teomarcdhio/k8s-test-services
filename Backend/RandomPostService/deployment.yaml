@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: random-post-service-sa
+  namespace: default
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: random-post-service
+  labels:
+    app: random-post-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: random-post-service
+  template:
+    metadata:
+      labels:
+        app: random-post-service
+    spec:
+      serviceAccountName: random-post-service-sa
+      containers:
+      - name: random-post-service
+        image: random_post_service_image
+        ports:
+        - containerPort: 8002
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+        env:
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "otel-collector:4317"
+        - name: OTLPSERVICE_NAME
+          value: "random-post-service"
+        livenessProbe:
+          httpGet:
+            port: 8002
+            path: /healthcheck
+        readinessProbe:
+          httpGet:
+            port: 8002
+            path: /ready
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: random-post-service
+  namespace: default
+spec:
+  selector:
+    app: random-post-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8002
+  type: ClusterIP

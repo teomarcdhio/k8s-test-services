@@ -1,0 +1,20 @@
+[project]
+name = "message-service"
+version = "0.1.0"
+description = "API service for managing messages in a database."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "sqlalchemy",
+    "psycopg2-binary",
+    "opentelemetry-api",
+    "opentelemetry-sdk",
+    "opentelemetry-exporter-otlp-proto-grpc",
+    "opentelemetry-instrumentation-fastapi",
+    "opentelemetry-instrumentation-sqlalchemy",
+]
+
+[tool.uv]
+dev-dependencies = []
