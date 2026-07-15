@@ -1,0 +1,99 @@
+# Grafana Alloy Helm Values
+# DaemonSet mode — one Alloy per node to read journald
+# Only handles journald logs (kubelet, containerd, system services);
+# K8s pod logs, traces, and metrics remain with the OTel Collector.
+
+controller:
+  type: daemonset
+  volumes:
+    extra:
+      - name: journal
+        hostPath:
+          path: /var/log/journal
+      - name: run-journal
+        hostPath:
+          path: /run/log/journal
+      - name: systemd-journal
+        hostPath:
+          path: /run/systemd/journal
+
+alloy:
+
+  configMap:
+    content: |-
+      // 1. Define the relabel rules block. 
+      // Note: forward_to is left empty ([]) because this block is injected 
+      // directly into the source reader as a "dumb bag of rules".
+      loki.relabel "journal_fields" {
+        forward_to = []
+
+        rule {
+          source_labels = ["__journal__systemd_unit"]
+          target_label  = "unit"
+        }
+        rule {
+          source_labels = ["__journal_syslog_identifier"]
+          target_label  = "syslog_identifier"
+        }
+      }
+
+      // 2. Read journald and apply the relabel rules *before* __ fields get dropped
+      loki.source.journal "journald" {
+        path          = "/var/log/journal"
+        relabel_rules = loki.relabel.journal_fields.rules
+        forward_to    = [loki.process.add_labels.receiver]
+        
+        labels        = {
+          job         = "journald",
+        }
+      }
+
+      // 3. Add host node names
+      loki.process "add_labels" {
+        stage.static_labels {
+          values = {
+            node_name = sys.env("KUBE_NODE_NAME"),
+          }
+        }
+        forward_to = [loki.write.loki_endpoint.receiver]
+      }
+
+      // 4. Send to Loki
+      loki.write "loki_endpoint" {
+        endpoint {
+          url = "http://loki-gateway.observability.svc.cluster.local:80/loki/api/v1/push"
+          tenant_id = "fake"
+        }
+      }
+
+  mounts:
+    extra:
+      - name: journal
+        mountPath: /var/log/journal
+        readOnly: true
+      - name: run-journal
+        mountPath: /run/log/journal
+        readOnly: true
+      - name: systemd-journal
+        mountPath: /run/systemd/journal
+        readOnly: true
+
+  extraEnv:
+    - name: KUBE_NODE_NAME
+      valueFrom:
+        fieldRef:
+          apiVersion: v1
+          fieldPath: spec.nodeName
+
+  securityContext:
+    runAsUser: 0
+    runAsGroup: 0
+    privileged: true
+
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "512Mi"

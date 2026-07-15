@@ -134,3 +134,4 @@ If you want to remove custom storage classes before deleting namespace:
 ```bash
 kubectl delete sc standard-storage-class rwm-storage-class ro-storage-class --ignore-not-found=true
 ```
+
