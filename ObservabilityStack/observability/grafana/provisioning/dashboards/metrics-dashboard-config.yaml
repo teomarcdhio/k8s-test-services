@@ -1,0 +1,12 @@
+# Metrics Dashboard Configuration for Grafana
+apiVersion: 1
+providers:
+- name: 'metrics-dashboards'
+  orgId: 1
+  folder: ''
+  type: file
+  disableDeletion: false
+  updateIntervalSeconds: 30
+  allowUiUpdates: true
+  options:
+    path: /var/lib/grafana/dashboards/metrics

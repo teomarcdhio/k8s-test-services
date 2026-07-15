@@ -1,0 +1,12 @@
+# =============================================================================
+# Prometheus Helm Values Configuration 
+# Section 3 Step 1 (Deploy Prometheus): Remote-write receiver enabled for OTel metrics
+# Deploy with: helm install prometheus prometheus-community/prometheus \
+#   --namespace observability --set server.extraFlags="{enable-feature=remote-write-receiver}" -f ObservabilityStack/prometheus-helm-values.yaml
+# =============================================================================
+
+server:
+  persistentVolume:
+    enabled: true
+    size: 2Gi
+    storageClass: "standard-storage-class"

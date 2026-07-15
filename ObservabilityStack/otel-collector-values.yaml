@@ -1,0 +1,77 @@
+# OpenTelemetry Collector Helm Values Configuration
+# NOTE: Collector is deployed in deployment mode and does not use a PVC.
+
+mode: deployment
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+  pullPolicy: IfNotPresent
+
+command:
+  name: otelcol-contrib
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+  processors:
+    batch:
+      timeout: 1s
+      send_batch_size: 1024
+
+  extensions:
+    health_check: {}
+
+  exporters:
+    # Send metrics to Prometheus Remote Write
+    prometheusremotewrite:
+      endpoint: "http://prometheus-server.observability.svc.cluster.local:80/api/v1/write"
+      
+    # Send logs to Loki using OTLP HTTP
+    otlphttp/loki:
+      endpoint: "http://loki-gateway.observability.svc.cluster.local:80/otlp"
+
+    # Send traces to Tempo using OTLP gRPC
+    otlp/tempo:
+      endpoint: "http://tempo.observability.svc.cluster.local:4317"
+
+  service:
+    extensions: [health_check]
+    pipelines:
+      metrics:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [prometheusremotewrite]
+      
+      logs:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [otlphttp/loki]
+      
+      traces:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [otlp/tempo]
+
+  # Resource limits for the collector
+resources:
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+# Node selector if needed
+nodeSelector: {}
+
+# Tolerations for scheduling on specific nodes
+tolerations: []
+
+# Affinity rules (optional)
+affinity: {}

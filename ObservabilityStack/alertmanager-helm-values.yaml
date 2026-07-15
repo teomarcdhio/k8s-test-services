@@ -1,0 +1,41 @@
+# =============================================================================
+# Alertmanager Helm Values Configuration (prometheus-community/alertmanager)
+# Deployed alongside Prometheus by deploy-all.sh.
+# Update the route/receivers below to suit your notification channels.
+# =============================================================================
+
+replicaCount: 1
+
+config:
+  global:
+    smtp_smarthost: 'localhost:25'
+    smtp_from: 'AlertManager <alerts@example.com>'
+  route:
+    group_by: ['alertname', 'severity']
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+    receiver: 'default-receiver'
+  receivers:
+    - name: 'default-receiver'
+    # - name: 'slack-notifications'
+    #   slack_configs:
+    #     - api_url: '<YOUR_SLACK_WEBHOOK_URL>'
+    #       channel: '#alerts'
+    #       title: 'Alert: {{ .GroupLabels.alertname }}'
+    #       text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+  inhibit_rules: []
+  templates: []
+
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClassName: "standard-storage-class"
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"

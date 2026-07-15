@@ -1,0 +1,24 @@
+# Environment Variables Template for Applications using OpenTelemetry
+# Copy this file and customize for your application deployment
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-app-config
+  namespace: observability
+data:
+  # OTLP Exporter Configuration
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4317"
+  
+  # Service Name (replace with your actual service name)
+  OTEL_SERVICE_NAME: "my-backend-service"
+  
+  # Resource Attributes - Customize these for better observability
+  OTEL_RESOURCE_ATTRIBUTES: 
+    deployment.environment=production,
+    team.name=my-team,
+    application.version=v1.0
+  
+  # Enable specific signal types (comma-separated)
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4317"
+  
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4318"

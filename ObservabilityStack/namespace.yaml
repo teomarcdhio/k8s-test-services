@@ -1,0 +1,8 @@
+# Namespace definition for observability stack deployment
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    app.kubernetes.io/name: observability-stack
+    k8s-app: observability-stack

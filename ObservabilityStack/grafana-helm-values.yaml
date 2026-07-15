@@ -1,0 +1,124 @@
+# =============================================================================
+# Helm values for Grafana deployment (grafana/grafana chart) in observability namespace  
+# Configures admin user per README Step 3, with optional data source provisioning config. 
+# =============================================================================
+
+adminPassword: "admin" # Default as per README - change before production.
+serviceAccountAnnotations: {}
+extraVolumesAndMounts: []
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: "50m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "1Gi"
+
+deploymentStrategy: null
+
+# For local development/CI; production needs persistence configured.  
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClassName: "standard-storage-class"
+
+  
+serviceAccountName: "" # Use existing SA if provided, otherwise chart creates default one.
+clusterDomain: cluster.local
+
+securityContext:
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+  runAsNonRoot: true
+  fsGroupChangePolicy: "Always"
+
+# Disable init chown container — fsGroupChangePolicy handles ownership,
+# and the restrictive security context blocks chown from working.
+initChownData:
+  enabled: false
+  
+initContainers: []
+  
+imagePullSecrets: []
+extraVolumeMounts: []
+lifecycle: { } 
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: [ ] 
+
+# Configure the sidecar for managing provisioning of datasources, dashboards via ConfigMap.
+# The sidecar watches for ConfigMaps with label "grafana_datasource=1" and provisions them.
+sidecar:
+  enabled: true
+  datasources:
+    enabled: true
+    label: "grafana_datasource"
+    labelValue: "1"
+
+datasourcesConfigFile: ""
+  
+dashboardsConfigMaps: [] 
+dashboardProviders: {}
+
+serviceMonitor:
+  enabled: false
+  
+security: { } 
+
+# Data source provisioning configuration for Prometheus, Loki and Tempo connections.
+# The Helm chart creates a ConfigMap with the sidecar label automatically.
+datasources:
+  "datasources.yaml":
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-server.observability.svc.cluster.local:80
+        isDefault: true
+        editable: false
+        jsonData:
+          timeInterval: "30s"
+          queryTimeout: "60s"
+          httpMethod: POST
+          prometheusType: Prometheus
+          enableAdminAccess: false
+
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://loki-gateway.observability.svc.cluster.local:80
+        isDefault: false
+        editable: false
+        jsonData:
+          maxLines: 500
+
+      - name: Tempo
+        type: tempo
+        access: proxy
+        url: http://tempo.observability.svc.cluster.local:3200
+        isDefault: false
+        editable: false
+        jsonData:
+          loki: http://loki-gateway.observability.svc.cluster.local:80
+          logQueryEnabled: true
+          tracesToLogs:
+            datasourceUid: "loki"
+            tags: ["pod", "namespace", "service.name"]
+            mappedTags: [{ key: "service.name", value: "service" }]
+            mapTagNamesEnabled: false
+            spanStartTimeShift: "1h"
+            spanEndTimeShift: "1h"
+            filterByTraceID: false
+            filterBySpanID: false
+
+extraArgs: []
+imagePullPolicy: IfNotPresent
+  
+serverRootUrl: "" 
+  
+enableAdminAccess: true

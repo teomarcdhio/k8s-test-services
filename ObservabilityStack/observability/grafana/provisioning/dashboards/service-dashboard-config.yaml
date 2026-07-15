@@ -1,0 +1,20 @@
+# =============================================================================
+# Grafana Dashboard Provisioner Configuration
+# Section 5 of README.md: "Grafana should also be configured with OTel based dashboards"
+# This config enables sidecar provisioning for OTLP traces + metrics dashboards.
+# Deploy alongside grafana-helm-values.yaml using the -f flag.
+# =============================================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'service-dashboards'
+    orgId: 1
+    folder: 'Services'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/service
+      foldersFromFilesStructure: true

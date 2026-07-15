@@ -1,0 +1,93 @@
+# LoadBalancer Services for LGTM Stack (Cilium / cloud LB)
+# Use this file to expose services externally when ready.
+# Requires a LoadBalancer implementation (Cilium, MetalLB, cloud provider, etc.).
+apiVersion: v1
+kind: List
+metadata:
+  name: lgtm-loadbalancers
+items:
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: grafana-lb
+      namespace: observability
+      labels:
+        app: grafana
+    spec:
+      type: LoadBalancer
+      ports:
+        - port: 3000
+          targetPort: http
+          protocol: TCP
+      selector:
+        app: grafana
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: prometheus-lb
+      namespace: observability
+      labels:
+        app: prometheus
+    spec:
+      type: LoadBalancer
+      ports:
+        - port: 9090
+          targetPort: http
+          protocol: TCP
+      selector:
+        app: prometheus
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: loki-lb
+      namespace: observability
+      labels:
+        app: loki
+    spec:
+      type: LoadBalancer
+      ports:
+        - port: 3100
+          targetPort: http
+          protocol: TCP
+      selector:
+        app: loki
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: tempo-lb
+      namespace: observability
+      labels:
+        app: tempo
+    spec:
+      type: LoadBalancer
+      ports:
+        - port: 3200
+          targetPort: http
+          protocol: TCP
+      selector:
+        app: tempo
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: otel-collector-lb
+      namespace: observability
+      labels:
+        app: otel-collector
+    spec:
+      type: LoadBalancer
+      ports:
+        - port: 4317
+          targetPort: grpc
+          protocol: TCP
+      selector:
+        app: otel-collector
+
+# ---
+# NOTE: Cilium LoadBalancer support is enabled via Cilium's own configuration
+# (e.g. --set l2announcements.enabled=true or BGP Control Plane), not through
+# a Kubernetes CRD. Apply this file only after your cluster has a working LB.
+# Alternative for local testing: change type: LoadBalancer to type: NodePort.

@@ -1,0 +1,55 @@
+# =============================================================================
+# Helm values for Grafana/Tempo chart deployment in observability namespace  
+# Ingests OTLP gRPC/traces per Step 3 of the README
+# =============================================================================
+
+replicaCount: 1
+  
+serviceAccountName: "tempo-svc" # Use existing SA if desired, or let chart create default.
+clusterDomain: cluster.local
+resources:
+  requests:
+    cpu: "50m"
+    memory: "256Mi"
+  limits:
+    cpu: "1000m"
+    memory: "4Gi"
+
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClassName: "standard-storage-class"
+
+tempoServerConfigMapName: "" # Optional override; leave empty to use chart defaults.
+
+ingesterMemoryBudgetMB: 928
+  
+provisioning: {}
+  
+# Configure Tempo with OTLP receiver (or forward traces) - adjust paths as needed based on Helm values usage. 
+global:
+  prometheusServerEndpoint: "http://prometheus-server.observability.svc.cluster.local:80"
+
+tempoDistributorConfigMapName: "" # Optional override for distributor config map name, if you need to customize.
+
+storageTypeMemoryMB: null
+  
+extraVolumesAndMounts: []
+  
+ingesterTracingEnabled: true
+
+
+# Define the Tempo receivers (OTLP gRPC and HTTP) - adjust endpoints as needed based on your client choice (HTTP vs GRPC). 
+distributor:
+  receivers:
+    grpcotlp: # OTLP over gRPC for trace ingestion from apps like backend services mentioned in README step 3.
+      endpoint: "0.0.0.0:4317"
+
+compactorMemCompactionMB: 5243
+  
+metricsStorageTypeMemory: null
+queryFrontendMetricsEnabled: true
+
+tempoQueryServiceConfigMapName: "" 
+
+tracesExporterMaxQueueItemsDefaultBytes: 10789

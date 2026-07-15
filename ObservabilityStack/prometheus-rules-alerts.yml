@@ -1,0 +1,83 @@
+# Prometheus Alert Rules Configuration
+groups:
+- name: observability.rules
+  interval: 30s
+  rules:
+    # High error rate alert
+    - alert: HighErrorRate
+      expr: |
+        sum(rate(http_requests_total{status=~"5.."}[1m])) 
+        / 
+        sum(rate(http_requests_total[1m])) > 0.05
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "High error rate detected on {{ $labels.instance }}"
+        description: "Error rate is above 5% (current value: {{ $value }})"
+
+    # High latency alert
+    - alert: HighLatency
+      expr: |
+        histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[1m])) by (le)) > 1
+      for: 2m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High latency detected on {{ $labels.instance }}"
+        description: "P95 latency is above 1s (current value: {{ $value }})"
+
+    # Memory usage alert
+    - alert: HighMemoryUsage
+      expr: |
+        node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes < 0.2 * node_memory_MemTotal_bytes
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High memory usage on {{ $labels.instance }}"
+        description: "Memory usage is above 80% (current value: {{ printf \"%.1f\" ($value * 100) }}%)"
+
+    # Disk space alert
+    - alert: LowDiskSpace
+      expr: |
+        node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.2
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Low disk space on {{ $labels.instance }}"
+        description: "Available disk space is below 20% (current value: {{ printf \"%.1f\" ($value * 100) }}%)"
+
+    # Prometheus target down alert
+    - alert: PrometheusTargetDown
+      expr: |
+        up == 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Prometheus target {{ $labels.instance }} is down"
+        description: "{{ $labels.job }}/{{ $labels.instance }} has been unreachable for more than 5 minutes."
+
+    # Loki ingestion rate alert
+    - alert: HighLokiIngestionRate
+      expr: |
+        sum(rate(loki_ingested_bytes_total[1m])) > 10MB
+      for: 2m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High Loki ingestion rate detected"
+        description: "Loki is ingesting more than 10MB per second."
+
+    # Tempo trace count alert  
+    - alert: HighTempoTraceCount
+      expr: |
+        sum(rate(tempio_span_count_total[5m])) > 1000
+      for: 2m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High tempo span count detected"
+        description: "Tempo is processing more than 1000 spans per minute."
