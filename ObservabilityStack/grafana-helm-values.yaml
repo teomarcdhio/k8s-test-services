@@ -58,6 +58,21 @@ sidecar:
     enabled: true
     label: "grafana_datasource"
     labelValue: "1"
+  dashboards:
+    enabled: true
+    label: "grafana_dashboard"
+    labelValue: "1"
+    provider:
+      name: "sidecarProvider"
+      orgid: 1
+      folder: ""
+      type: file
+      disableDeletion: false
+      updateIntervalSeconds: 30
+      allowUiUpdates: true
+      options:
+        path: /tmp/dashboards
+        foldersFromFilesStructure: true
 
 datasourcesConfigFile: ""
   

@@ -38,6 +38,11 @@ extraEnvs:
       fieldRef:
         apiVersion: v1
         fieldPath: spec.nodeName
+  - name: KUBE_NODE_IP
+    valueFrom:
+      fieldRef:
+        apiVersion: v1
+        fieldPath: status.hostIP
 
 config:
   receivers:
@@ -48,11 +53,25 @@ config:
         http:
           endpoint: 0.0.0.0:4318
 
+    hostmetrics:
+      collection_interval: 30s
+      scrapers:
+        cpu: {}
+        disk: {}
+        load: {}
+        filesystem: {}
+        memory: {}
+        network: {}
+
+    kubeletstats:
+      collection_interval: 20s
+      auth_type: serviceAccount
+      endpoint: "https://${env:KUBE_NODE_IP}:10250"
+      insecure_skip_verify: true
+
     filelog:
       include:
         - /var/log/pods/*/*/*.log
-      exclude:
-        - /var/log/pods/observability_otel-collector*/**/*.log
       start_at: end
       include_file_path: true
       include_file_name: false
@@ -65,10 +84,20 @@ config:
       auth_type: serviceAccount
       namespaces: []
 
+    k8s_cluster:
+      auth_type: serviceAccount
+      collection_interval: 30s
+
   processors:
     batch:
       timeout: 1s
       send_batch_size: 1024
+
+    resource:
+      attributes:
+        - key: k8s.node.name
+          value: "${env:KUBE_NODE_NAME}"
+          action: upsert
 
     k8s_attributes:
       auth_type: serviceAccount
@@ -91,7 +120,9 @@ config:
   exporters:
     prometheusremotewrite:
       endpoint: "http://prometheus-server.observability.svc.cluster.local:80/api/v1/write"
-      
+      resource_to_telemetry_conversion:
+        enabled: true
+
     otlphttp/loki:
       endpoint: "http://loki-gateway.observability.svc.cluster.local:80/otlp"
       timeout: 15s
@@ -105,13 +136,13 @@ config:
     extensions: [health_check]
     pipelines:
       metrics:
-        receivers: [otlp]
-        processors: [batch]
+        receivers: [otlp, hostmetrics, kubeletstats, k8s_cluster]
+        processors: [resource, k8s_attributes, batch]
         exporters: [prometheusremotewrite]
       
       logs:
         receivers: [otlp, filelog]
-        processors: [k8s_attributes, batch]
+        processors: [resource, k8s_attributes, batch]
         exporters: [otlphttp/loki]
       
       traces:
@@ -133,7 +164,13 @@ resources:
     memory: "512Mi"
 
 nodeSelector: {}
-tolerations: []
+tolerations:
+  - effect: NoSchedule
+    key: node-role.kubernetes.io/control-plane
+    operator: Exists
+  - effect: NoSchedule
+    key: node-role.kubernetes.io/master
+    operator: Exists
 affinity: {}
 
 presets:
@@ -146,3 +183,21 @@ clusterRole:
     - apiGroups: [""]
       resources: ["events"]
       verbs: ["get", "list", "watch", "create", "update", "patch"]
+    - apiGroups: [""]
+      resources: ["nodes", "nodes/proxy", "nodes/metrics", "nodes/stats"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: [""]
+      resources: ["pods", "namespaces", "services", "persistentvolumes", "persistentvolumeclaims", "limitranges", "resourcequotas", "replicationcontrollers"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["apps"]
+      resources: ["deployments", "daemonsets", "statefulsets", "replicasets"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["batch"]
+      resources: ["jobs", "cronjobs"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["metrics.k8s.io"]
+      resources: ["pods", "nodes"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["autoscaling"]
+      resources: ["horizontalpodautoscalers"]
+      verbs: ["get", "list", "watch"]

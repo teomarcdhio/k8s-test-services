@@ -19,33 +19,47 @@ echo "=== Applying Storage Classes ==="
 kubectl apply -f "${VALUES_DIR}/storageclass.yaml"
 
 echo "=== Deploying Prometheus ==="
-helm install prometheus prometheus-community/prometheus \
+helm upgrade --install prometheus prometheus-community/prometheus \
   --namespace ${NAMESPACE} \
-  -f "${VALUES_DIR}/prometheus-helm-values.yaml" \
-  --set server.extraFlags="{enable-feature=remote-write-receiver}"
+  -f "${VALUES_DIR}/prometheus-helm-values.yaml"
 
 echo "=== Deploying Alertmanager ==="
-helm install alertmanager prometheus-community/alertmanager \
+helm upgrade --install alertmanager prometheus-community/alertmanager \
   --namespace ${NAMESPACE} \
   -f "${VALUES_DIR}/alertmanager-helm-values.yaml"
 
 echo "=== Deploying Loki ==="
-helm install loki grafana/loki \
+helm upgrade --install loki grafana/loki \
   --namespace ${NAMESPACE} \
   -f "${VALUES_DIR}/loki-helm-values.yaml"
 
 echo "=== Deploying Tempo ==="
-helm install tempo grafana/tempo \
+helm upgrade --install tempo grafana/tempo \
   --namespace ${NAMESPACE} \
   -f "${VALUES_DIR}/tempo-helm-values.yaml"
 
 echo "=== Deploying Grafana ==="
-helm install grafana grafana/grafana \
+helm upgrade --install grafana grafana/grafana \
   --namespace ${NAMESPACE} \
   -f "${VALUES_DIR}/grafana-helm-values.yaml"
 
+echo "=== Deploying Grafana Dashboards via ConfigMaps ==="
+# Create ConfigMaps for OTel dashboards (Grafana sidecar auto-imports them)
+for dashboard_file in "${VALUES_DIR}"/observability/grafana/provisioning/dashboards/*.json; do
+  name=$(basename "$dashboard_file" .json)
+  kubectl create configmap "grafana-dashboard-${name}" \
+    --namespace ${NAMESPACE} \
+    --from-file="$dashboard_file" \
+    --dry-run=client -o yaml | \
+    kubectl apply -f -
+  kubectl label configmap "grafana-dashboard-${name}" \
+    --namespace ${NAMESPACE} \
+    grafana_dashboard=1 --overwrite
+  echo "  -> Deployed dashboard: ${name}"
+done
+
 echo "=== Deploying OpenTelemetry Collector ==="
-helm install otel-collector open-telemetry/opentelemetry-collector \
+helm upgrade --install otel-collector open-telemetry/opentelemetry-collector \
   --namespace ${NAMESPACE} \
   -f "${VALUES_DIR}/otel-collector-values.yaml"
 
